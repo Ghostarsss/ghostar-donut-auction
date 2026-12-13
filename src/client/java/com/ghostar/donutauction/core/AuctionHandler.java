@@ -30,9 +30,13 @@ import net.minecraft.world.item.component.ItemLore;
  *       决定物品种类的组件必须一致。本页没有就点右下角格子翻下一页；
  *       <b>绝不左击商品本身</b>（那会买下来）；</li>
  *   <li>读商品 lore 最后一行的拍卖价（$ 开头），关闭界面，再次确认主手
- *       还是要卖的那件后发送 {@code /ah sell <拍卖价 - 压价>}。</li>
+ *       还是要卖的那件后按参考价分档处理：≥1m 减 0.1m（设置可改）、
+ *       大于 300k 减 3k、100k–300k 减 2k、10k–100k 减 0.5k，
+ *       发送 {@code /ah sell <拍卖价 - 压价>} 上架；
+ *       不到 10k 不上架拍卖行，改走 {@code /sell} 直接出售主手这件
+ *       （shift 放入售卖界面、点右下角售卖格子，其他物品不动）。</li>
  * </ol>
- * 翻完所有页没找到、界面打不开、价格读不到或不高于压价时直接放弃上架。
+ * 翻完所有页没找到、界面打不开、价格读不到时直接放弃，不卖。
  * 网不好时拍卖行界面等 20 秒，还没开就重发一次再等 20 秒。
  */
 public final class AuctionHandler {
@@ -40,7 +44,8 @@ public final class AuctionHandler {
     public static final AuctionHandler INSTANCE = new AuctionHandler();
 
     private enum Phase {
-        SEND_AH, WAIT_GUI, SCAN_PAGE, WAIT_PAGE, CLOSE_GUI, SEND_SELL
+        SEND_AH, WAIT_GUI, SCAN_PAGE, WAIT_PAGE, CLOSE_GUI, SEND_SELL,
+        WAIT_SELL_GUI, MOVE_TO_SELL, CLICK_SELL_SLOT, WAIT_SELL_RESULT
     }
 
     private static final int MAX_PAGES = 30;
@@ -87,6 +92,10 @@ public final class AuctionHandler {
     private String pageSignature = "";
     private long sellPriceDollars = -1;
     private String referencePriceLabel = "";
+    /** 参考价不到 10k：不走 /ah sell，改走 /sell 直接出售。 */
+    private boolean directSell;
+    private int sellChestSize;
+    private int matchingStacksBefore;
 
     public boolean isRunning() {
         return running;
@@ -119,6 +128,9 @@ public final class AuctionHandler {
         pageSignature = "";
         sellPriceDollars = -1;
         referencePriceLabel = "";
+        directSell = false;
+        sellChestSize = 0;
+        matchingStacksBefore = 0;
         running = true;
         client.player.sendOverlayMessage(
                 Texts.t("ghostar-donut-auction.checking", query));
@@ -155,6 +167,10 @@ public final class AuctionHandler {
             case WAIT_PAGE -> waitPage(client);
             case CLOSE_GUI -> closeGui(client);
             case SEND_SELL -> sendSell(client);
+            case WAIT_SELL_GUI -> waitSellGui(client);
+            case MOVE_TO_SELL -> moveToSell(client);
+            case CLICK_SELL_SLOT -> clickSellSlot(client);
+            case WAIT_SELL_RESULT -> waitSellResult(client);
         }
     }
 
@@ -210,16 +226,9 @@ public final class AuctionHandler {
             if (price <= 0) {
                 continue;
             }
-            AuctionConfig config = AuctionConfig.INSTANCE;
-            long undercut;
-            if (price >= 1_000_000_000L) {
-                undercut = config.auctionUndercutTenthsM * 100_000_000L;
-            } else if (price >= 1_000_000L) {
-                undercut = config.auctionUndercutTenthsM * 100_000L;
-            } else {
-                undercut = config.auctionUndercutK * 1000L;
-            }
-            sellPriceDollars = price - undercut;
+            // 分档压价：不到 10k 不上架拍卖行，改走 /sell 直接出售
+            directSell = price < 10_000L;
+            sellPriceDollars = directSell ? -1 : price - undercutFor(price);
             referencePriceLabel = formatAmount(price);
             phase = Phase.CLOSE_GUI;
             timer = 5;
@@ -271,6 +280,24 @@ public final class AuctionHandler {
         if (--timer > 0) {
             return;
         }
+        if (directSell) {
+            // 参考价不到 10k：不用 /ah sell，改走 /sell 直接出售主手这件
+            if (!isTarget(client.player.getMainHandItem())) {
+                client.player.sendOverlayMessage(
+                        Texts.t("ghostar-donut-auction.hand_changed"));
+                finish();
+                return;
+            }
+            matchingStacksBefore = countMatchingStacks(client);
+            client.player.sendOverlayMessage(Texts.t(
+                    "ghostar-donut-auction.direct_sell",
+                    referencePriceLabel, query));
+            client.player.connection.sendCommand("sell");
+            phase = Phase.WAIT_SELL_GUI;
+            // 网不好时售卖界面打开得慢，多等一会；不重发，避免界面已开时重复发命令
+            timer = 400;
+            return;
+        }
         if (sellPriceDollars <= 0) {
             client.player.sendOverlayMessage(Texts.t(
                     "ghostar-donut-auction.too_cheap", referencePriceLabel));
@@ -289,6 +316,112 @@ public final class AuctionHandler {
                 "ghostar-donut-auction.listing", query, amount));
         client.player.connection.sendCommand("ah sell " + amount);
         finish();
+    }
+
+    private void waitSellGui(Minecraft client) {
+        if (guiOpen(client)) {
+            sellChestSize = client.player.containerMenu.slots.size() - 36;
+            if (sellChestSize >= 9) {
+                phase = Phase.MOVE_TO_SELL;
+                timer = 10;
+                return;
+            }
+        }
+        if (--timer <= 0) {
+            client.player.sendOverlayMessage(
+                    Texts.t("ghostar-donut-auction.direct_sell_failed", query));
+            finish();
+        }
+    }
+
+    /** 只把主手这件 shift 放入售卖界面，其他物品一律不动。 */
+    private void moveToSell(Minecraft client) {
+        if (--timer > 0) {
+            return;
+        }
+        if (!guiOpen(client)) {
+            cancel(client);
+            return;
+        }
+        sellChestSize = client.player.containerMenu.slots.size() - 36;
+        // 容器界面里背包区在容器格之后：先 27 格主背包，再 9 格快捷栏
+        int slotId = sellChestSize + 27 + client.player.getInventory().getSelectedSlot();
+        if (!isTarget(client.player.containerMenu.getSlot(slotId).getItem())) {
+            client.player.sendOverlayMessage(
+                    Texts.t("ghostar-donut-auction.hand_changed"));
+            finish(client);
+            return;
+        }
+        client.gameMode.handleContainerInput(
+                client.player.containerMenu.containerId,
+                slotId, 0, ContainerInput.QUICK_MOVE, client.player);
+        phase = Phase.CLICK_SELL_SLOT;
+        timer = 10;
+    }
+
+    private void clickSellSlot(Minecraft client) {
+        if (--timer > 0) {
+            return;
+        }
+        if (!guiOpen(client)) {
+            cancel(client);
+            return;
+        }
+        // 右下角售卖格子 = 容器区最后一格
+        client.gameMode.handleContainerInput(
+                client.player.containerMenu.containerId,
+                sellChestSize - 1, 0, ContainerInput.PICKUP, client.player);
+        phase = Phase.WAIT_SELL_RESULT;
+        timer = 40;
+    }
+
+    private void waitSellResult(Minecraft client) {
+        boolean guiClosed = !guiOpen(client);
+        if (!guiClosed && --timer > 0) {
+            return;
+        }
+        if (!guiClosed) {
+            client.player.closeContainer();
+        }
+        // 背包里同款物品少了一组才算卖掉；没少说明没卖成，物品还在
+        boolean sold = countMatchingStacks(client) < matchingStacksBefore;
+        client.player.sendOverlayMessage(Texts.t(sold
+                ? "ghostar-donut-auction.direct_sell_done"
+                : "ghostar-donut-auction.direct_sell_failed", query));
+        finish();
+    }
+
+    /** 背包里与目标完全同款（同物品/数量/耐久/附魔/种类）的组数。 */
+    private int countMatchingStacks(Minecraft client) {
+        int count = 0;
+        for (int i = 0; i < 36; i++) {
+            if (isTarget(client.player.getInventory().getItem(i))) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * 分档压价：≥1b 按 0.1b、≥1m 按 0.1m（设置可改，默认 0.1）；
+     * 大于 300k 减 3k；100k–300k 减 2k；10k–100k 减 0.5k。
+     * 不到 10k 不走这里，改走 /sell 直接出售。
+     */
+    private static long undercutFor(long price) {
+        int tenthsM = AuctionConfig.INSTANCE.auctionUndercutTenthsM;
+        if (price >= 1_000_000_000L) {
+            return tenthsM * 100_000_000L;
+        }
+        if (price >= 1_000_000L) {
+            return tenthsM * 100_000L;
+        }
+        if (price > 300_000L) {
+            return 3_000L;
+        }
+        if (price >= 100_000L) {
+            return 2_000L;
+        }
+        return 500L;
     }
 
     private void notFound(Minecraft client) {

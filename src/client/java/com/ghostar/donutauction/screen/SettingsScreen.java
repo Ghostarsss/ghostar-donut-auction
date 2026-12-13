@@ -7,7 +7,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 
 /**
- * 设置页（Shift+M 打开）：拍卖压价（k 与 m 级）、界面语言。
+ * 设置页（Shift+M 打开）：拍卖压价（m 级；不到 1m 按固定分档）、界面语言。
  * 每一项改动立即保存，重启不丢失。
  */
 public class SettingsScreen extends Screen {
@@ -25,25 +25,6 @@ public class SettingsScreen extends Screen {
         AuctionConfig config = AuctionConfig.INSTANCE;
         int x = width / 2 - 100;
         int y = 55;
-        addRenderableWidget(Button.builder(
-                        Texts.t("ghostar-donut-auction.settings.auction_undercut",
-                                config.auctionUndercutK), button -> {
-                            config.auctionUndercutK = switch (config.auctionUndercutK) {
-                                case 0 -> 1;
-                                case 1 -> 2;
-                                case 2 -> 3;
-                                case 3 -> 5;
-                                case 5 -> 10;
-                                case 10 -> 20;
-                                default -> 0;
-                            };
-                            config.save();
-                            button.setMessage(Texts.t(
-                                    "ghostar-donut-auction.settings.auction_undercut",
-                                    config.auctionUndercutK));
-                        })
-                .bounds(x, y, 200, 20).build());
-        y += 25;
         addRenderableWidget(Button.builder(
                         Texts.t("ghostar-donut-auction.settings.auction_undercut_m",
                                 undercutMLabel(config)), button -> {

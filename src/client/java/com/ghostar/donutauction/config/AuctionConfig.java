@@ -18,9 +18,8 @@ public final class AuctionConfig {
 
     /** 界面语言：en = English（默认），zh = 中文。独立于游戏语言。 */
     public String language = "en";
-    /** 拍卖上架压价（k）：参考价不到 1m 时按 拍卖价 - 这个数 上架。默认 3k。 */
-    public int auctionUndercutK = 3;
-    /** 参考价到 m 级别时的压价（0.1m 为单位）：默认 1 = 0.1m。 */
+    /** 参考价到 m 级别时的压价（0.1m 为单位）：默认 1 = 0.1m。
+     *  不到 1m 的压价按固定分档：>300k 减 3k、100k–300k 减 2k、10k–100k 减 0.5k。 */
     public int auctionUndercutTenthsM = 1;
 
     public boolean isChinese() {
@@ -47,12 +46,6 @@ public final class AuctionConfig {
         }
         language = "zh".equals(props.getProperty("language", "en")) ? "zh" : "en";
         try {
-            auctionUndercutK = Math.max(0, Integer.parseInt(
-                    props.getProperty("auction_undercut_k", "3")));
-        } catch (NumberFormatException ignored) {
-            auctionUndercutK = 3;
-        }
-        try {
             auctionUndercutTenthsM = Math.max(0, Integer.parseInt(
                     props.getProperty("auction_undercut_m_tenths", "1")));
         } catch (NumberFormatException ignored) {
@@ -63,7 +56,6 @@ public final class AuctionConfig {
     public void save() {
         Properties props = new Properties();
         props.setProperty("language", language);
-        props.setProperty("auction_undercut_k", Integer.toString(auctionUndercutK));
         props.setProperty("auction_undercut_m_tenths",
                 Integer.toString(auctionUndercutTenthsM));
         try {

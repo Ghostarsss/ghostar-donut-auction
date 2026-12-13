@@ -29,6 +29,12 @@ public final class Texts {
                             + "not listing (lower it in Shift+M settings)"),
             Map.entry("ghostar-donut-auction.hand_changed",
                     "§cDonut Auction: main-hand item changed, not listing"),
+            Map.entry("ghostar-donut-auction.direct_sell",
+                    "Reference price $%s under 10k, selling %s via /sell instead"),
+            Map.entry("ghostar-donut-auction.direct_sell_done",
+                    "Sold %s via /sell"),
+            Map.entry("ghostar-donut-auction.direct_sell_failed",
+                    "§cDonut Auction: /sell did not sell %s, item kept"),
             Map.entry("ghostar-donut-auction.screen.settings",
                     "Donut Auction Settings"),
             Map.entry("ghostar-donut-auction.screen.hint",
@@ -36,8 +42,6 @@ public final class Texts {
             Map.entry("ghostar-donut-auction.screen.back", "Back"),
             Map.entry("ghostar-donut-auction.settings.language",
                     "Language: English"),
-            Map.entry("ghostar-donut-auction.settings.auction_undercut",
-                    "AH undercut: %sk"),
             Map.entry("ghostar-donut-auction.settings.auction_undercut_m",
                     "AH undercut (m): %sm")
     );
@@ -60,6 +64,12 @@ public final class Texts {
                             + "（可在 Shift+M 设置里调小压价）"),
             Map.entry("ghostar-donut-auction.hand_changed",
                     "§cDonut 拍卖：主手物品已变化，不上架"),
+            Map.entry("ghostar-donut-auction.direct_sell",
+                    "参考价 $%s 不到 10k，改用 /sell 直接出售 %s"),
+            Map.entry("ghostar-donut-auction.direct_sell_done",
+                    "已用 /sell 出售 %s"),
+            Map.entry("ghostar-donut-auction.direct_sell_failed",
+                    "§cDonut 拍卖：/sell 没卖掉 %s，物品还在"),
             Map.entry("ghostar-donut-auction.screen.settings",
                     "Donut 拍卖设置"),
             Map.entry("ghostar-donut-auction.screen.hint",
@@ -67,8 +77,6 @@ public final class Texts {
             Map.entry("ghostar-donut-auction.screen.back", "返回"),
             Map.entry("ghostar-donut-auction.settings.language",
                     "语言：中文"),
-            Map.entry("ghostar-donut-auction.settings.auction_undercut",
-                    "拍卖压价：%sk"),
             Map.entry("ghostar-donut-auction.settings.auction_undercut_m",
                     "拍卖压价(m级)：%sm")
     );
