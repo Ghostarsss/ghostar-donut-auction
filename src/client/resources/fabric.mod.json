@@ -1,1 +1,25 @@
-{"authors":["Ghostar"],"contact":{"homepage":"https://github.com/Ghostarsss/ghostar-donut-auction","issues":"https://github.com/Ghostarsss/ghostar-donut-auction/issues","sources":"https://github.com/Ghostarsss/ghostar-donut-auction"},"depends":{"fabric-api":"*","fabricloader":">=0.19.3","java":">=21","minecraft":"~26.3"},"description":"Press M to auto-list the main-hand item on the DonutSMP auction house: looks up the English item name, compares enchantments, undercuts the first equal-or-better listing. / 按 M 把主手物品自动查价上架 Donut 拍卖行：英文名查价、比附魔、压价上架。","entrypoints":{"client":["com.ghostar.donutauction.GhostarDonutAuctionClient"]},"environment":"client","id":"ghostar-donut-auction","license":"MIT","name":"Ghostar Donut Auction","schemaVersion":1,"version":"${version}"}
+{
+  "schemaVersion": 1,
+  "id": "ghostar-donut-auction",
+  "version": "${version}",
+  "name": "Ghostar Donut Auction",
+  "description": "DonutSMP auction house auto-pricing and listing assistant for Minecraft 26.4.",
+  "authors": ["Ghostar"],
+  "contact": {
+    "homepage": "https://github.com/Ghostarsss/ghostar-donut-auction",
+    "issues": "https://github.com/Ghostarsss/ghostar-donut-auction/issues",
+    "sources": "https://github.com/Ghostarsss/ghostar-donut-auction"
+  },
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.ghostar.donutauction.GhostarDonutAuctionClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "fabric-api": "*",
+    "minecraft": "~26.4",
+    "java": ">=25"
+  },
+  "icon": "assets/ghostar-donut-auction/icon.png"
+}

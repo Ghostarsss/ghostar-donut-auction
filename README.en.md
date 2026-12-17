@@ -1,6 +1,6 @@
 # Ghostar Donut Auction
 
-A client-only Fabric mod for Minecraft **26.3**: hold the item you want to sell in your main hand, press `M`, and it looks up the price and lists it on the **DonutSMP auction house** automatically. No server-side install needed.
+A client-only Fabric mod for Minecraft **26.4**: hold the item you want to sell in your main hand, press `M`, and it looks up the price and lists it on the **DonutSMP auction house** automatically. No server-side install needed.
 
 > A Donut auto-auction mod by Ghostar, using the same price-check logic as Ghostar AutoFish's AH listing. MIT licensed.
 
@@ -43,9 +43,9 @@ A client-only Fabric mod for Minecraft **26.3**: hold the item you want to sell 
 
 ## Install
 
-Requires Minecraft **26.3**, Fabric Loader **≥0.19.3**, [Fabric API](https://modrinth.com/mod/fabric-api), Java **≥21**.
+Requires Minecraft **26.4**, Fabric Loader **≥0.20.1**, [Fabric API](https://modrinth.com/mod/fabric-api) **0.169.4+26.4**, Java **≥25**.
 
-Drop `ghostar-donut-auction-1.1.0+26.3.jar` and Fabric API into your `mods` folder. Client-only; the server needs nothing.
+Drop `ghostar-donut-auction-1.1.1+26.4.jar` and Fabric API into your `mods` folder. Client-only; the server needs nothing.
 
 ## Source layout
 
