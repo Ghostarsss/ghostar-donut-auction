@@ -8,6 +8,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -28,3 +32,10 @@ jobs:
           gradle-version: "9.8.0"
       - name: Build mod
         run: gradle --no-daemon clean build
+      - name: Upload built JARs
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ github.event.repository.name }}-minecraft-26.4
+          path: build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 14
