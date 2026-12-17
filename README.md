@@ -1,6 +1,6 @@
 # Ghostar Donut Auction
 
-Minecraft **26.3** 的 Fabric 纯客户端 mod：把要卖的物品拿在主手，按一下 `M`，自动在 **DonutSMP 拍卖行**查价并上架。服务器端不需要安装。
+Minecraft **26.4** 的 Fabric 纯客户端 mod：把要卖的物品拿在主手，按一下 `M`，自动在 **DonutSMP 拍卖行**查价并上架。服务器端不需要安装。
 
 > Ghostar 独立开发的 Donut 自动拍卖 mod，查价逻辑与 Ghostar AutoFish 的拍卖上架一致。MIT 许可证。
 
@@ -43,9 +43,9 @@ Minecraft **26.3** 的 Fabric 纯客户端 mod：把要卖的物品拿在主手�
 
 ## 安装
 
-需要：Minecraft **26.3**、Fabric Loader **≥0.19.3**、[Fabric API](https://modrinth.com/mod/fabric-api)、Java **≥21**。
+需要：Minecraft **26.4**、Fabric Loader **≥0.20.1**、[Fabric API](https://modrinth.com/mod/fabric-api)、Java **≥25**。
 
-把 `ghostar-donut-auction-1.1.0+26.3.jar` 和 Fabric API 一起放进游戏的 `mods` 文件夹即可。纯客户端 mod，服务器不用装。
+把 `ghostar-donut-auction-1.1.1+26.4.jar` 和 Fabric API 一起放进游戏的 `mods` 文件夹即可。纯客户端 mod，服务器不用装。
 
 ## 源码结构
 
