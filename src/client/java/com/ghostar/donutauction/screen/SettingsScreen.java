@@ -66,10 +66,9 @@ public class SettingsScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context,
-                                   int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor context) {
         context.fill(0, 0, width, height, -872415232);
-        super.extractRenderState(context, mouseX, mouseY, delta);
+        super.extractRenderState(context);
         context.centeredText(font,
                 Texts.t("ghostar-donut-auction.screen.settings"),
                 width / 2, 15, -1);
