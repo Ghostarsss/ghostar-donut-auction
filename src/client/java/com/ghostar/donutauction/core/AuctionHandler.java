@@ -56,6 +56,8 @@ public final class AuctionHandler {
      * 决定物品种类/价值的组件：咱们这件带了哪种，商品就必须带同一种且相等，
      * 免得拿治疗药水去比水瓶的价、拿装满的潜影盒去比空盒的价。
      * 附魔单独比（可以更好），耐久和 lore（拍卖价写在 lore 里）不比。
+     * CUSTOM_DATA（服务器给装备打的自定义数据）和 CHARGED_PROJECTILES
+     * （弩的装填状态）不比：它们和价值无关，却会让装备类商品全部对不上。
      */
     private static final DataComponentType<?>[] VARIANT_COMPONENTS = {
             DataComponents.POTION_CONTENTS,
@@ -72,10 +74,8 @@ public final class AuctionHandler {
             DataComponents.BLOCK_ENTITY_DATA,
             DataComponents.CONTAINER,
             DataComponents.BUNDLE_CONTENTS,
-            DataComponents.CHARGED_PROJECTILES,
             DataComponents.WRITTEN_BOOK_CONTENT,
             DataComponents.WRITABLE_BOOK_CONTENT,
-            DataComponents.CUSTOM_DATA,
             DataComponents.BLOCK_STATE,
             DataComponents.BASE_COLOR,
             DataComponents.NOTE_BLOCK_SOUND,
@@ -89,6 +89,8 @@ public final class AuctionHandler {
     private Map<String, Integer> targetEnchants = Map.of();
     private int page;
     private int ahRetries;
+    /** 当前页扫到空界面的次数：商品可能还没加载完，先等一等重扫。 */
+    private int emptyScans;
     private String pageSignature = "";
     private long sellPriceDollars = -1;
     private String referencePriceLabel = "";
@@ -125,6 +127,7 @@ public final class AuctionHandler {
         timer = 5;
         page = 0;
         ahRetries = 0;
+        emptyScans = 0;
         pageSignature = "";
         sellPriceDollars = -1;
         referencePriceLabel = "";
@@ -217,8 +220,12 @@ public final class AuctionHandler {
             return;
         }
         int chestSize = client.player.containerMenu.slots.size() - 36;
+        boolean anyItem = false;
         for (int slot = 0; slot < chestSize; slot++) {
             ItemStack stack = client.player.containerMenu.getSlot(slot).getItem();
+            if (!stack.isEmpty()) {
+                anyItem = true;
+            }
             if (!isComparableListing(stack)) {
                 continue;
             }
@@ -234,6 +241,13 @@ public final class AuctionHandler {
             timer = 5;
             return;
         }
+        if (!anyItem && emptyScans < 10) {
+            // 界面开了但商品还没加载出来：等半秒重扫，别急着翻页
+            emptyScans++;
+            timer = 10;
+            return;
+        }
+        emptyScans = 0;
         // 本页没有：点右下角格子翻下一页（只点翻页格，绝不点商品）
         if (page >= MAX_PAGES) {
             notFound(client);
@@ -502,20 +516,31 @@ public final class AuctionHandler {
         return enchants;
     }
 
-    /** 读商品 lore 最后一行的拍卖价（$ 开头，支持 k/m/b 后缀），读不到返回 -1。 */
+    /**
+     * 读商品 lore 里的拍卖价（$ 开头，支持 k/m/b 后缀），读不到返回 -1。
+     * 扫全部 lore 行、取最后一个 $ 金额：价格行不一定在最后一行，
+     * lore 格式变了也不会整批读不到价。
+     */
     private static long parsePrice(ItemStack stack) {
         ItemLore lore = stack.get(DataComponents.LORE);
         if (lore == null || lore.lines().isEmpty()) {
             return -1;
         }
-        String lastLine = lore.lines().get(lore.lines().size() - 1).getString();
-        Matcher matcher = PRICE_PATTERN.matcher(lastLine);
-        if (!matcher.find()) {
+        String amount = null;
+        String suffix = "";
+        for (var line : lore.lines()) {
+            Matcher m = PRICE_PATTERN.matcher(line.getString());
+            while (m.find()) {
+                amount = m.group(1);
+                suffix = m.group(2);
+            }
+        }
+        if (amount == null) {
             return -1;
         }
         try {
-            double value = Double.parseDouble(matcher.group(1).replace(",", ""));
-            long multiplier = switch (matcher.group(2).toLowerCase()) {
+            double value = Double.parseDouble(amount.replace(",", ""));
+            long multiplier = switch (suffix.toLowerCase()) {
                 case "k" -> 1_000L;
                 case "m" -> 1_000_000L;
                 case "b" -> 1_000_000_000L;
